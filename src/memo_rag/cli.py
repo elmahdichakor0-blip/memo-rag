@@ -58,11 +58,12 @@ def ask(
 
 @app.command()
 def eval(
-    dataset: Path = typer.Option(Path("evals/dataset.json"), help="Chemin du jeu d'évaluation"),
-    min_score: float = typer.Option(0.25, help="Seuil minimal de preuve"),
+    dataset: Path | None = None,
+    min_score: float = 0.25,
 ) -> None:
     """Lance le jeu d'évaluation multi-profils et affiche les métriques."""
-    summary = run_eval(dataset_path=dataset, min_score=min_score)
+    dataset_path = dataset or Path("evals/dataset.json")
+    summary = run_eval(dataset_path=dataset_path, min_score=min_score)
     typer.echo(json.dumps(asdict(summary), ensure_ascii=False, indent=2))
     if summary.passed < summary.total:
         raise typer.Exit(code=1)
