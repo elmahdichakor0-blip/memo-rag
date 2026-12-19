@@ -1,8 +1,11 @@
+import json
+from dataclasses import asdict
 from pathlib import Path
 
 import typer
 
 from memo_rag.answer.generator import build_response
+from memo_rag.eval.runner import run_eval
 from memo_rag.index.store import load_index, save_index
 from memo_rag.ingest.loader import load_chunks_from_dir
 from memo_rag.retrieve.search import retrieve_top_k
@@ -54,9 +57,15 @@ def ask(
 
 
 @app.command()
-def eval(profile: str = typer.Option("perso", help="Profil à évaluer")) -> None:
-    """Lance le jeu d'évaluation du profil (implémentation à venir)."""
-    typer.echo(f"[TODO] Évaluation pour le profil '{profile}'.")
+def eval(
+    dataset: Path = typer.Option(Path("evals/dataset.json"), help="Chemin du jeu d'évaluation"),
+    min_score: float = typer.Option(0.25, help="Seuil minimal de preuve"),
+) -> None:
+    """Lance le jeu d'évaluation multi-profils et affiche les métriques."""
+    summary = run_eval(dataset_path=dataset, min_score=min_score)
+    typer.echo(json.dumps(asdict(summary), ensure_ascii=False, indent=2))
+    if summary.passed < summary.total:
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

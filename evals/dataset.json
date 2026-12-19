@@ -1,0 +1,30 @@
+[
+  {
+    "id": "perso-garantie-01",
+    "profile": "perso",
+    "question": "Quelle est la durée de la garantie ?",
+    "expected_status": "answered",
+    "expected_source": "garantie.md"
+  },
+  {
+    "id": "perso-abstention-01",
+    "profile": "perso",
+    "question": "Quel est le prix du billet de train ?",
+    "expected_status": "insufficient_evidence",
+    "expected_source": null
+  },
+  {
+    "id": "projet-api-01",
+    "profile": "projet",
+    "question": "Quels sont les endpoints de l'API ?",
+    "expected_status": "answered",
+    "expected_source": "architecture.md"
+  },
+  {
+    "id": "projet-abstention-01",
+    "profile": "projet",
+    "question": "Quelle est la politique de congés payés ?",
+    "expected_status": "insufficient_evidence",
+    "expected_source": null
+  }
+]

@@ -28,3 +28,9 @@ jobs:
 
       - name: Run tests with pytest
         run: uv run pytest -v
+
+      - name: Build indexes and run eval suite
+        run: |
+          uv run memo-rag ingest --profile perso
+          uv run memo-rag ingest --profile projet
+          uv run memo-rag eval
