@@ -2,9 +2,10 @@ from pathlib import Path
 
 import typer
 
-from memo_rag.config import RagResponse
-from memo_rag.index.store import save_index
+from memo_rag.answer.generator import build_response
+from memo_rag.index.store import load_index, save_index
 from memo_rag.ingest.loader import load_chunks_from_dir
+from memo_rag.retrieve.search import retrieve_top_k
 
 app = typer.Typer(
     name="memo-rag",
@@ -15,7 +16,7 @@ app = typer.Typer(
 
 def _resolve_docs_dir(profile: str) -> Path:
     data_dir = Path("data") / profile
-    if data_dir.exists() and any(data_dir.iterdir()):
+    if data_dir.exists() and any(p.suffix.lower() in {".md", ".txt"} for p in data_dir.rglob("*")):
         return data_dir
     return Path("examples") / profile
 
@@ -42,13 +43,13 @@ def ingest(profile: str = typer.Option("perso", help="Profil à indexer")) -> No
 def ask(
     question: str = typer.Argument(..., help="Question à poser aux documents"),
     profile: str = typer.Option("perso", help="Profil à interroger"),
+    min_score: float = typer.Option(0.35, help="Seuil minimal de preuve"),
 ) -> None:
     """Interroge le profil et retourne une réponse sourcée ou un refus explicite."""
-    response = RagResponse(
-        status="insufficient_evidence",
-        answer=f"Recherche non encore branchée pour le profil '{profile}'. Question : {question}",
-        citations=[],
-    )
+    index_path = Path("data") / profile / "index.json"
+    chunks = load_index(index_path)
+    results = retrieve_top_k(question, chunks)
+    response = build_response(results, min_score=min_score)
     typer.echo(response.model_dump_json(indent=2))
 
 
