@@ -1,8 +1,10 @@
 # memo-rag
 
+[![CI](https://github.com/elmahdichakor0-blip/memo-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/elmahdichakor0-blip/memo-rag/actions/workflows/ci.yml)
+
 Mémoire locale (**perso** / **projet**) avec citations vérifiables et abstention explicite.
 
-> **Principe :** ne pas inventer. Si la preuve dans les documents locaux est insuffisante, `memo-rag` renvoie `insufficient_evidence` au lieu d'halluciner.
+> **Règle d'ingénierie :** ne pas inventer. Si la preuve dans les documents locaux est insuffisante, `memo-rag` renvoie `insufficient_evidence` au lieu d'halluciner.
 
 ## Démarrage rapide (3 commandes)
 
@@ -11,13 +13,17 @@ uv venv --python 3.12
 uv pip install -e ".[dev]"
 memo-rag ingest --profile perso
 memo-rag ask "Quelle est la durée de la garantie ?" --profile perso
-```
 
-## Exemples de sortie
+Isolation des profils
 
-### Cas couvert (`answered`)
+    examples/perso/ & data/perso/ : notes, garanties, notices et documents quotidiens.
 
-```json
+    examples/projet/ & data/projet/ : spécifications, architecture, décisions techniques.
+
+Chaque profil possède son propre index JSON local (data/<profile>/index.json), sans mélange inter-profils.
+
+Exemples de sortie
+Cas couvert (answered)
 {
   "status": "answered",
   "answer": "# Garantie ordinateur portable\n- Durée : 24 mois à compter de la date d'achat.\n- Couverture : panne matérielle hors casse accidentelle.",
@@ -29,45 +35,42 @@ memo-rag ask "Quelle est la durée de la garantie ?" --profile perso
     }
   ]
 }
-```
 
-### Cas hors-sujet (`insufficient_evidence`)
-
-```json
+Cas hors-sujet (insufficient_evidence)
 {
   "status": "insufficient_evidence",
   "answer": "Information non trouvée avec un niveau de preuve suffisant dans vos documents.",
   "citations": []
 }
-```
 
-## Commandes CLI
+Évaluation automatique (memo-rag eval)
 
-* `memo-rag init --profile perso` : crée `data/<profile>/`.
-* `memo-rag ingest --profile perso` : découpe les fichiers `.md` / `.txt` en segments localisés et écrit `data/<profile>/index.json`.
-* `memo-rag ask "<question>" --profile perso --min-score 0.35` : interroge l'index local et retourne un JSON strict.
-* `memo-rag eval --profile perso` : placeholder pour la suite d'évaluation (Phase 3).
+memo-rag vérifie la récupération, la source citée et l'abstention sur evals/dataset.json :
+memo-rag ingest --profile perso
+memo-rag ingest --profile projet
+memo-rag eval
 
-## Architecture actuelle (MVP / Phase 1)
+Métriques retournées : total, passed, hit_at_k, abstention_accuracy (et code de sortie 1 en cas de régression).
 
-```text
 src/memo_rag/
-├── cli.py               # Commandes Typer (init, ingest, ask, eval)
-├── config.py            # Modèles Pydantic (Citation, RagResponse, ProfileConfig)
+├── cli.py               # Commandes Typer : init, ingest, ask, eval
+├── config.py            # Contrats Pydantic (Citation, RagResponse, ProfileConfig)
 ├── ingest/loader.py     # Découpage Markdown/TXT avec localisation (section + lignes)
-├── index/store.py       # Persistance JSON locale
-├── retrieve/search.py   # Recherche lexicale normalisée avec filtrage stopwords
-└── answer/generator.py  # Construction de réponse + seuil d'abstention
-```
+├── index/store.py       # Persistance JSON locale par profil
+├── retrieve/search.py   # Scoring BM25 normalisé + filtrage stopwords
+├── answer/generator.py  # Construction de réponse + seuil d'abstention
+└── eval/runner.py       # Évaluation multi-profils (Hit@k, abstention)
 
-## Contrôles qualité
-
-```bash
+Qualité & CI
 ruff check .
 mypy src
-```
+pytest -v
 
-## Limites connues & roadmap
+Toutes ces étapes tournent automatiquement sur GitHub Actions (push et pull_request sur main).
 
-* **Phase 2 :** tests `pytest`, séparation stricte `perso/` vs `projet/`, recherche hybride (lexical + vectoriel).
-* **Phase 3 :** jeu d'évaluation (`memo-rag eval`) intégré à la CI.
+Limites connues
+
+    Support actuel limité aux fichiers .md et .txt (pas encore de PDF natif ni d'embeddings denses/reranker).
+
+    Le score BM25 normalisé reste sensible aux questions très courtes ou reformulées sans mots-clés communs.
+
