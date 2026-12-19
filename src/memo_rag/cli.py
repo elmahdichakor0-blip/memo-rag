@@ -3,12 +3,21 @@ from pathlib import Path
 import typer
 
 from memo_rag.config import RagResponse
+from memo_rag.index.store import save_index
+from memo_rag.ingest.loader import load_chunks_from_dir
 
 app = typer.Typer(
     name="memo-rag",
     help="Mémoire locale (perso / projet) avec citations vérifiables et abstention explicite.",
     no_args_is_help=True,
 )
+
+
+def _resolve_docs_dir(profile: str) -> Path:
+    data_dir = Path("data") / profile
+    if data_dir.exists() and any(data_dir.iterdir()):
+        return data_dir
+    return Path("examples") / profile
 
 
 @app.command()
@@ -21,8 +30,12 @@ def init(profile: str = typer.Option("perso", help="Profil à initialiser (perso
 
 @app.command()
 def ingest(profile: str = typer.Option("perso", help="Profil à indexer")) -> None:
-    """Indexe les documents du profil (implémentation à venir)."""
-    typer.echo(f"[TODO] Ingestion pour le profil '{profile}'.")
+    """Indexe les documents du profil en segments localisés."""
+    docs_dir = _resolve_docs_dir(profile)
+    chunks = load_chunks_from_dir(docs_dir)
+    index_path = Path("data") / profile / "index.json"
+    save_index(index_path, chunks)
+    typer.echo(f"Indexé {len(chunks)} segment(s) depuis '{docs_dir}' -> '{index_path}'")
 
 
 @app.command()
@@ -33,7 +46,7 @@ def ask(
     """Interroge le profil et retourne une réponse sourcée ou un refus explicite."""
     response = RagResponse(
         status="insufficient_evidence",
-        answer=f"Index non encore construit pour le profil '{profile}'. Question reçue : {question}",
+        answer=f"Recherche non encore branchée pour le profil '{profile}'. Question : {question}",
         citations=[],
     )
     typer.echo(response.model_dump_json(indent=2))
